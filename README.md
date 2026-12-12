@@ -35,6 +35,18 @@ Dacă ai instalat doar ODBC Driver 18:
 DATABASE_URL=mssql+pyodbc://localhost\SQLEXPRESS/pilates?driver=ODBC+Driver+18+for+SQL+Server&Trusted_Connection=yes&TrustServerCertificate=yes
 ```
 
+### Plăți online (Stripe)
+1. Creează cont gratuit pe https://stripe.com și copiază cheia **Secret key** (`sk_test_...`)
+   din Developers → API keys (modul Test).
+2. Pune-o în `backend/.env`: `STRIPE_SECRET_KEY=sk_test_...` și repornește backend-ul.
+3. Testează cu cardul `4242 4242 4242 4242`, orice dată viitoare, orice CVC.
+4. Pachetele și prețurile se modifică în `backend/plans.py`.
+5. Producție: în Stripe → Developers → Webhooks adaugă `https://domeniul-tau/api/payments/webhook`
+   (eveniment `checkout.session.completed`), apoi pune `STRIPE_WEBHOOK_SECRET=whsec_...`
+   și `FRONTEND_URL=https://domeniul-tau`. Pentru live, folosește cheia `sk_live_...`.
+
+Tabela `payments` se creează automat la pornirea backend-ului (vezi și `backend/payments.sql`).
+
 ### 3. Frontend
 ```powershell
 npm install

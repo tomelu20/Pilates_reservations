@@ -156,6 +156,7 @@ export default function Schedule({ currentUser, setActiveTab }) {
     const [filter, setFilter] = useState('');
     const [staff, setStaff] = useState([]);
     const [creating, setCreating] = useState(null);
+    const [noCredits, setNoCredits] = useState(null); // ora pe care a vrut s-o rezerve fără credite
 
     const isStaff = !!currentUser && ['admin', 'instructor'].includes(currentUser.role);
 
@@ -196,6 +197,34 @@ export default function Schedule({ currentUser, setActiveTab }) {
         setSelected(now);
     };
 
+    const book = async (cls) => {
+        setBusy(true);
+        setNotice(null);
+        try {
+            const res = await api('/api/bookings', { method: 'POST', body: { class_id: cls.id } });
+            setNotice({ type: 'success', text: res.message });
+        } catch (err) {
+            if (err.status === 402) {
+                // Nu are abonament / ședințe disponibile -> îl îndrumăm spre cumpărare
+                setNoCredits(cls);
+            } else {
+                setNotice({ type: 'error', text: err.message });
+            }
+        } finally {
+            setBusy(false);
+            load();
+        }
+    };
+
+    const goBuy = () => {
+        // Ținem minte ora dorită, ca după plată să-i amintim s-o rezerve
+        sessionStorage.setItem('pendingClass', JSON.stringify({
+            id: noCredits.id, title: noCredits.title, start_time: noCredits.start_time,
+        }));
+        setNoCredits(null);
+        setActiveTab('tarife');
+    };
+
     const run = async (fn, confirmText) => {
         if (confirmText && !window.confirm(confirmText)) return;
         setBusy(true);
@@ -212,7 +241,7 @@ export default function Schedule({ currentUser, setActiveTab }) {
     };
 
     const handlers = {
-        onBook: (cls) => run(() => api('/api/bookings', { method: 'POST', body: { class_id: cls.id } })),
+        onBook: book,
         onCancel: (cls) => run(
             () => api(`/api/bookings/${cls.my_booking_id}`, { method: 'DELETE' }),
             `Anulezi rezervarea la „${cls.title}”?`,
@@ -253,6 +282,15 @@ export default function Schedule({ currentUser, setActiveTab }) {
                 </div>
 
                 <Notice notice={notice} onClose={() => setNotice(null)} />
+
+                {currentUser && credits === 0 && !isStaff && (
+                    <div className="mb-6 bg-white border border-[#8C5E48]/30 rounded-2xl p-4 flex flex-col sm:flex-row items-center justify-between gap-3">
+                        <p className="text-sm text-[#3A322C]">
+                            <span className="font-semibold">Nu mai ai ședințe disponibile.</span> Cumpără un abonament pentru a putea rezerva.
+                        </p>
+                        <button className="btn-primary shrink-0" onClick={() => setActiveTab('tarife')}>Cumpără abonament</button>
+                    </div>
+                )}
 
                 {/* Bara de control */}
                 <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
@@ -321,6 +359,26 @@ export default function Schedule({ currentUser, setActiveTab }) {
                     </aside>
                 </div>
             </div>
+
+            {noCredits && (
+                <Modal title="Nu mai ai ședințe disponibile" onClose={() => setNoCredits(null)}>
+                    <div className="text-center space-y-4">
+                        <div className="w-14 h-14 mx-auto rounded-full bg-[#8C5E48]/10 flex items-center justify-center text-2xl">🧘‍♀️</div>
+                        <p className="text-[#3A322C]">
+                            Pentru a rezerva <span className="font-semibold">„{noCredits.title}”</span> din{' '}
+                            <span className="capitalize">{fmtDay(noCredits.start_time)}</span>, ora {fmtTime(noCredits.start_time)},
+                            ai nevoie de un abonament activ cu ședințe disponibile.
+                        </p>
+                        <p className="text-sm text-[#6B5E55]">
+                            Îți poți cumpăra un abonament online acum, iar ședințele se activează imediat după plată.
+                        </p>
+                        <div className="flex flex-col sm:flex-row gap-3 justify-center pt-2">
+                            <button className="btn-primary" onClick={goBuy}>Cumpără un abonament</button>
+                            <button className="btn-secondary" onClick={() => setNoCredits(null)}>Mai târziu</button>
+                        </div>
+                    </div>
+                </Modal>
+            )}
 
             {creating && (
                 <Modal title={`Oră nouă · ${fmtDay(selected)}`} onClose={() => setCreating(null)}>

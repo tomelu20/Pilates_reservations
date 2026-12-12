@@ -415,56 +415,95 @@ function InstructorsSection({ setActiveTab }) {
 // 6. PRICING COMPONENT
 // ==========================================
 function PricingSection({ setActiveTab, currentUser }) {
+  const [data, setData] = useState(null);
+  const [error, setError] = useState('');
+  const [buying, setBuying] = useState('');
+
+  useEffect(() => {
+    api('/api/payments/plans', { auth: false }).then(setData).catch((e) => setError(e.message));
+  }, []);
+
+  const buy = async (plan) => {
+    setError('');
+    if (!currentUser) {
+      setActiveTab('login');
+      return;
+    }
+    setBuying(plan.id);
+    try {
+      const res = await api('/api/payments/checkout', { method: 'POST', body: { plan_id: plan.id } });
+      window.location.href = res.checkout_url; // pagina securizată de plată Stripe
+    } catch (e) {
+      setError(e.message);
+      setBuying('');
+    }
+  };
+
+  const plans = data?.plans || [];
+  const currency = (data?.currency || 'ron') === 'ron' ? 'Lei' : data.currency.toUpperCase();
+  const minPerSession = plans.length ? Math.min(...plans.map((p) => p.price / p.credits)) : null;
+
   return (
       <section className="py-20 bg-[#F4EFEA]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
           <h2 className="text-3xl font-serif font-bold text-[#3A322C]">Tarife & Abonamente</h2>
-          <p className="text-[#6B5E55] mt-2">Descoperă pachetele flexibile pentru toate cele 3 locații Zenith</p>
+          <p className="text-[#6B5E55] mt-2">Alege pachetul potrivit și plătește online, în siguranță, cu cardul.</p>
 
-          <div className="mt-12 grid grid-cols-1 md:grid-cols-3 gap-6 max-w-4xl mx-auto">
-            {[
-              { title: "Yoga Nelimitat", desc: "Acces la toate clasele de yoga din oricare studio", price: "219 Lei / lună" },
-              { title: "Pilates & Reformer", desc: "Sesiuni incluse pe aparate specializate", price: "289 Lei / lună" },
-              { title: "Full Access Zen", desc: "Acces complet Yoga + Pilates + SPA & Relaxare", price: "349 Lei / lună" }
-            ].map((p, idx) => (
-                <div key={idx} className="bg-white rounded-2xl p-6 border border-[#E2DAD0] shadow-sm flex flex-col justify-between text-left">
+          {error && (
+              <div className="mt-6 max-w-xl mx-auto bg-red-50 border border-red-200 text-red-700 text-sm p-3 rounded-xl">{error}</div>
+          )}
+
+          <div className="mt-12 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 max-w-6xl mx-auto">
+            {!data && !error && <p className="col-span-full text-[#6B5E55]">Se încarcă pachetele...</p>}
+            {plans.map((p) => (
+                <div key={p.id} className={`relative bg-white rounded-2xl p-6 border shadow-sm flex flex-col justify-between text-left ${
+                    p.popular ? 'border-[#8C5E48] ring-2 ring-[#8C5E48]/20' : 'border-[#E2DAD0]'}`}>
+                  {p.popular && (
+                      <span className="absolute -top-3 left-6 bg-[#8C5E48] text-white text-[10px] font-semibold uppercase tracking-wider px-3 py-1 rounded-full">
+                        Cel mai ales
+                      </span>
+                  )}
                   <div>
-                    <h3 className="font-serif font-bold text-lg text-[#3A322C]">{p.title}</h3>
-                    <p className="text-xs text-gray-500 mt-1">{p.desc}</p>
-                    <div className="mt-6 text-2xl font-serif font-bold text-[#8C5E48]">{p.price}</div>
+                    <h3 className="font-serif font-bold text-lg text-[#3A322C]">{p.name}</h3>
+                    <p className="text-xs text-gray-500 mt-1 min-h-[32px]">{p.description}</p>
+                    <div className="mt-5 text-3xl font-serif font-bold text-[#8C5E48]">
+                      {p.price.toFixed(0)} <span className="text-base">{currency}</span>
+                    </div>
+                    <ul className="mt-4 space-y-1.5 text-xs text-[#6B5E55]">
+                      <li>✓ {p.credits} ședințe la alegere</li>
+                      <li>✓ Valabil {p.valid_days} zile de la cumpărare</li>
+                      <li>✓ {(p.price / p.credits).toFixed(2)} {currency} / ședință</li>
+                      <li>✓ Activare instantă după plată</li>
+                    </ul>
                   </div>
                   <button
-                      onClick={() => {
-                        if (!currentUser) setActiveTab('devino-membru');
-                        else window.alert('Abonamentul se activează la recepția studioului sau contactând administratorul. După activare, creditele apar automat în contul tău.');
-                      }}
-                      className="mt-6 w-full bg-[#8C5E48]/10 hover:bg-[#8C5E48] hover:text-white text-[#8C5E48] py-2.5 rounded-xl text-xs font-semibold transition"
+                      onClick={() => buy(p)}
+                      disabled={!!buying}
+                      className={`mt-6 w-full py-2.5 rounded-xl text-sm font-semibold transition disabled:opacity-60 ${
+                          p.popular ? 'bg-[#8C5E48] hover:bg-[#734B38] text-white' : 'bg-[#8C5E48]/10 hover:bg-[#8C5E48] hover:text-white text-[#8C5E48]'}`}
                   >
-                    Alege Pachetul
+                    {buying === p.id ? 'Se deschide plata...' : currentUser ? 'Cumpără online' : 'Autentifică-te pentru a cumpăra'}
                   </button>
                 </div>
             ))}
           </div>
 
+          {data && !data.online_enabled && (
+              <p className="mt-6 text-xs text-gray-500">Plata online va fi disponibilă în curând. Până atunci, abonamentele se pot activa la recepție.</p>
+          )}
+
           <div className="mt-12 bg-white rounded-2xl p-8 max-w-4xl mx-auto border border-[#E2DAD0] shadow-sm flex flex-col sm:flex-row items-center justify-around gap-6">
             <div>
-              <span className="text-xs text-gray-500 uppercase tracking-wider block">Abonamente de la</span>
-              <span className="text-3xl font-serif font-bold text-[#3A322C]">189 Lei <span className="text-sm font-normal text-gray-500">/lună</span></span>
+              <span className="text-xs text-gray-500 uppercase tracking-wider block">Ședință de la</span>
+              <span className="text-3xl font-serif font-bold text-[#3A322C]">
+                {minPerSession ? minPerSession.toFixed(2) : '—'} {currency}
+              </span>
             </div>
             <div className="h-10 w-px bg-gray-200 hidden sm:block"></div>
-            <div>
-              <span className="text-xs text-gray-500 uppercase tracking-wider block">Economisești până la</span>
-              <span className="text-3xl font-serif font-bold text-[#8C5E48]">30% <span className="text-sm font-normal text-gray-500">la abonamentul anual</span></span>
+            <div className="text-left">
+              <span className="text-xs text-gray-500 uppercase tracking-wider block">Plată securizată</span>
+              <span className="text-sm text-[#3A322C]">Card Visa / Mastercard procesat prin Stripe.<br />Datele cardului nu ajung la noi.</span>
             </div>
-          </div>
-
-          <div className="mt-10">
-            <button
-                onClick={() => setActiveTab('tarife')}
-                className="bg-[#8C5E48] hover:bg-[#734B38] text-white px-8 py-3 rounded-full text-sm font-medium transition shadow"
-            >
-              Vezi Toate Abonamentele
-            </button>
           </div>
         </div>
       </section>

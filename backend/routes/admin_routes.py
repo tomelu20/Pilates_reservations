@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 
 from database import get_db
 from email_utils import send_email
-from models import Booking, Class, Subscription, User, Waitlist
+from models import Booking, Class, Payment, Subscription, User, Waitlist
 from schemas.schemas import RoleUpdate, SubscriptionCreate, SubscriptionUpdate
 from security import get_current_user, require_admin, require_staff, user_to_dict
 
@@ -100,6 +100,9 @@ def delete_subscription(sub_id: int, db: Session = Depends(get_db), _: User = De
     sub = db.get(Subscription, sub_id)
     if not sub:
         raise HTTPException(status_code=404, detail="Abonamentul nu a fost găsit.")
+    # Păstrăm istoricul plății, dar desfacem legătura cu abonamentul șters
+    db.query(Payment).filter(Payment.subscription_id == sub.id).update(
+        {"subscription_id": None}, synchronize_session=False)
     db.delete(sub)
     db.commit()
     return {"message": "Abonamentul a fost șters."}

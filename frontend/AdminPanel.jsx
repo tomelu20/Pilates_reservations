@@ -583,6 +583,56 @@ function UsersTab({ currentUser }) {
 }
 
 // ==========================================
+// Plăți online (doar admin)
+// ==========================================
+function PaymentsTab() {
+    const [payments, setPayments] = useState(null);
+    const [error, setError] = useState('');
+
+    useEffect(() => {
+        api('/api/payments').then(setPayments).catch((e) => setError(e.message));
+    }, []);
+
+    if (error) return <p className="text-sm text-red-600">{error}</p>;
+    if (!payments) return <p className="text-sm text-gray-500">Se încarcă...</p>;
+
+    const total = payments.reduce((sum, p) => sum + p.amount, 0);
+    return (
+        <div>
+            <div className="card p-5 mb-4 inline-block">
+                <div className="text-xs uppercase tracking-wider text-gray-500">Total încasat online</div>
+                <div className="text-3xl font-serif font-bold text-[#3A322C] mt-1">{total.toFixed(2)} Lei</div>
+            </div>
+            <div className="card overflow-x-auto">
+                <table className="w-full text-sm">
+                    <thead className="bg-[#F9F7F4] text-xs uppercase tracking-wider text-gray-500">
+                        <tr>
+                            <th className="text-left p-3">Data</th>
+                            <th className="text-left p-3">Client</th>
+                            <th className="text-left p-3">Pachet</th>
+                            <th className="text-right p-3">Sumă</th>
+                        </tr>
+                    </thead>
+                    <tbody className="divide-y divide-gray-100">
+                        {payments.length === 0 && (
+                            <tr><td colSpan={4} className="p-6 text-center text-gray-500">Nicio plată online încă.</td></tr>
+                        )}
+                        {payments.map((p) => (
+                            <tr key={p.id}>
+                                <td className="p-3 whitespace-nowrap">{fmtDateTime(p.paid_at || p.created_at)}</td>
+                                <td className="p-3">{p.user_name}<br /><span className="text-xs text-gray-500">{p.user_email}</span></td>
+                                <td className="p-3">{p.plan_name}</td>
+                                <td className="p-3 text-right font-semibold whitespace-nowrap">{p.amount.toFixed(2)} {p.currency.toUpperCase()}</td>
+                            </tr>
+                        ))}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    );
+}
+
+// ==========================================
 // Panou principal
 // ==========================================
 export default function AdminPanel({ currentUser, setActiveTab }) {
@@ -591,6 +641,7 @@ export default function AdminPanel({ currentUser, setActiveTab }) {
         { id: 'dashboard', label: 'Sumar' },
         { id: 'classes', label: currentUser?.role === 'instructor' ? 'Orele mele' : 'Ore & Program' },
         { id: 'users', label: isAdmin ? 'Clienți & Abonamente' : 'Clienți' },
+        ...(isAdmin ? [{ id: 'payments', label: 'Plăți online' }] : []),
     ];
     const [tab, setTab] = useState('dashboard');
 
@@ -625,6 +676,7 @@ export default function AdminPanel({ currentUser, setActiveTab }) {
                 {tab === 'dashboard' && <Dashboard />}
                 {tab === 'classes' && <ClassesTab currentUser={currentUser} />}
                 {tab === 'users' && <UsersTab currentUser={currentUser} />}
+                {tab === 'payments' && <PaymentsTab />}
             </div>
         </section>
     );

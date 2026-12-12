@@ -7,6 +7,7 @@ from sqlalchemy import (
     Integer,
     Numeric,
     String,
+    Unicode,
     text,
 )
 from sqlalchemy.dialects.mssql import TINYINT
@@ -128,3 +129,33 @@ class Waitlist(Base):
 
     user = relationship("User", back_populates="waitlist_entries")
     class_session = relationship("Class", back_populates="waitlist_entries")
+
+
+class Payment(Base):
+    """Plăți online pentru abonamente (Stripe Checkout)."""
+    __tablename__ = "payments"
+    __table_args__ = (
+        CheckConstraint(
+            "status IN ('pending', 'paid', 'failed', 'expired')",
+            name="ck_payments_status",
+        ),
+    )
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    plan_id = Column(String(50), nullable=False)
+    plan_name = Column(Unicode(255), nullable=False)  # NVARCHAR: păstrează diacriticele
+    credits = Column(Integer, nullable=False)
+    valid_days = Column(Integer, nullable=False)
+    amount = Column(Numeric(10, 2), nullable=False)
+    currency = Column(String(3), nullable=False, server_default=text("'ron'"))
+    status = Column(String(20), nullable=False, server_default=text("'pending'"))
+    stripe_session_id = Column(String(255), nullable=False, unique=True)
+    subscription_id = Column(
+        Integer, ForeignKey("subscriptions.id", ondelete="NO ACTION"), nullable=True
+    )
+    created_at = Column(DateTime, server_default=text("GETDATE()"))
+    paid_at = Column(DateTime, nullable=True)
+
+    user = relationship("User")
+    subscription = relationship("Subscription")

@@ -16,6 +16,8 @@ from fastapi import FastAPI  # noqa: E402
 from fastapi.middleware.cors import CORSMiddleware  # noqa: E402
 
 from config import settings  # noqa: E402
+from database import engine  # noqa: E402
+from models import Payment  # noqa: E402
 from jobs import expire_past_waitlists, send_class_reminders  # noqa: E402
 from routes.admin_routes import (  # noqa: E402
     public_router,
@@ -26,12 +28,15 @@ from routes.admin_routes import (  # noqa: E402
 from routes.auth_routes import router as auth_router  # noqa: E402
 from routes.booking_routes import bookings_router, waitlist_router  # noqa: E402
 from routes.class_routes import router as classes_router  # noqa: E402
+from routes.payment_routes import router as payments_router  # noqa: E402
 
 scheduler = BackgroundScheduler()
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    # Creează tabela `payments` dacă nu există (celelalte tabele vin din tables.sql)
+    Payment.__table__.create(bind=engine, checkfirst=True)
     scheduler.add_job(send_class_reminders, "interval", minutes=15, id="reminders", replace_existing=True)
     scheduler.add_job(expire_past_waitlists, "interval", minutes=30, id="waitlist_expiry", replace_existing=True)
     scheduler.start()
@@ -62,6 +67,7 @@ app.include_router(subscriptions_router)
 app.include_router(users_router)
 app.include_router(public_router)
 app.include_router(stats_router)
+app.include_router(payments_router)
 
 
 @app.get("/")

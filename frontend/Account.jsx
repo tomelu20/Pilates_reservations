@@ -71,17 +71,20 @@ export default function Account({ currentUser, setCurrentUser, setActiveTab }) {
     const [loading, setLoading] = useState(true);
     const [notice, setNotice] = useState(null);
     const [showPast, setShowPast] = useState(false);
+    const [payments, setPayments] = useState([]);
 
     const load = useCallback(async () => {
         try {
-            const [b, w, s] = await Promise.all([
+            const [b, w, s, p] = await Promise.all([
                 api('/api/bookings/me'),
                 api('/api/waitlist/me'),
                 api('/api/subscriptions/me'),
+                api('/api/payments/me').catch(() => []),
             ]);
             setBookings(b);
             setWaitlist(w);
             setSubs(s);
+            setPayments(p);
         } catch (err) {
             setNotice({ ok: false, text: err.message });
         } finally {
@@ -231,10 +234,25 @@ export default function Account({ currentUser, setCurrentUser, setActiveTab }) {
                             </ul>
                             {subs.subscriptions.length === 0 && (
                                 <p className="text-xs text-gray-500 mt-3">
-                                    Nu ai încă un abonament. Abonamentele se activează la recepție sau de către administrator.
+                                    Nu ai încă un abonament. Cumpără unul online și ședințele se activează imediat.
                                 </p>
                             )}
-                            <button className="btn-outline w-full mt-4" onClick={() => setActiveTab('tarife')}>Vezi tarifele</button>
+                            <button className={`${subs.active_credits === 0 ? 'btn-primary' : 'btn-outline'} w-full mt-4`} onClick={() => setActiveTab('tarife')}>
+                                {subs.active_credits === 0 ? 'Cumpără abonament' : 'Cumpără mai multe ședințe'}
+                            </button>
+                            {payments.length > 0 && (
+                                <div className="mt-5">
+                                    <h3 className="text-xs uppercase tracking-wider font-semibold text-[#8C5E48] mb-2">Plăți online</h3>
+                                    <ul className="space-y-1 text-xs text-[#6B5E55]">
+                                        {payments.map((p) => (
+                                            <li key={p.id} className="flex justify-between gap-2">
+                                                <span>{fmtDate(p.paid_at || p.created_at)} · {p.plan_name}</span>
+                                                <span className="font-semibold">{p.amount.toFixed(2)} {p.currency.toUpperCase()}</span>
+                                            </li>
+                                        ))}
+                                    </ul>
+                                </div>
+                            )}
                         </div>
 
                         <ProfileForm currentUser={currentUser} onUpdated={setCurrentUser} />

@@ -23,6 +23,12 @@ class Settings(BaseSettings):
     # Anularea cu cel puțin atâtea ore înainte de oră returnează creditul
     CANCEL_REFUND_HOURS: int = 12
 
+    # --- PLĂȚI ONLINE (Stripe) ---
+    STRIPE_SECRET_KEY: str = ""        # sk_test_... / sk_live_...
+    STRIPE_WEBHOOK_SECRET: str = ""    # whsec_... (opțional în dezvoltare)
+    PAYMENT_CURRENCY: str = "ron"
+    FRONTEND_URL: str = "http://localhost:5173"
+
     model_config = SettingsConfigDict(
         env_file=".env", 
         env_file_encoding="utf-8",
