@@ -16,8 +16,12 @@ class Settings(BaseSettings):
     CORS_ORIGINS: str
 
     # --- EMAIL ---
-    EMAIL_USER: str
-    EMAIL_PASSWORD: str
+    EMAIL_USER: str = ""
+    EMAIL_PASSWORD: str = ""
+
+    # --- REGULI BUSINESS ---
+    # Anularea cu cel puțin atâtea ore înainte de oră returnează creditul
+    CANCEL_REFUND_HOURS: int = 12
 
     model_config = SettingsConfigDict(
         env_file=".env", 

@@ -1,9 +1,11 @@
 import React, { useState } from 'react';
 import { useGoogleLogin } from '@react-oauth/google';
+import { api, saveSession } from '../src/api.js';
 
-export default function Register({ setActiveTab, onLoginSuccess }) {
-    const [step, setStep] = useState('register'); // 'register' sau 'verify'
-    const [registeredEmail, setRegisteredEmail] = useState('');
+export default function Register({ setActiveTab, onLoginSuccess, verifyEmail }) {
+    // Dacă venim din Login cu un cont neverificat, deschidem direct pasul de verificare
+    const [step, setStep] = useState(verifyEmail ? 'verify' : 'register'); // 'register' sau 'verify'
+    const [registeredEmail, setRegisteredEmail] = useState(verifyEmail || '');
     const [verificationCode, setVerificationCode] = useState('');
 
     const [formData, setFormData] = useState({
@@ -52,14 +54,7 @@ export default function Register({ setActiveTab, onLoginSuccess }) {
         setLoading(true);
 
         try {
-            const response = await fetch('http://localhost:8000/api/auth/register', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(formData),
-            });
-
-            const data = await response.json();
-            if (!response.ok) throw new Error(data.detail || 'Eroare la înregistrare.');
+            await api('/api/auth/register', { method: 'POST', body: formData, auth: false });
 
             setRegisteredEmail(formData.email);
             setStep('verify'); // Trecem la pasul de introducere a codului primit pe email
@@ -76,14 +71,11 @@ export default function Register({ setActiveTab, onLoginSuccess }) {
         setLoading(true);
 
         try {
-            const response = await fetch('http://localhost:8000/api/auth/verify-email', {
+            await api('/api/auth/verify-email', {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ email: registeredEmail, code: verificationCode }),
+                body: { email: registeredEmail, code: verificationCode },
+                auth: false,
             });
-
-            const data = await response.json();
-            if (!response.ok) throw new Error(data.detail || 'Cod de verificare invalid.');
 
             setSuccess('Cont activat cu succes! Redirecționare către autentificare...');
             // Redirecționează utilizatorul clasic către pagina de Login imediat după verificare
@@ -95,33 +87,33 @@ export default function Register({ setActiveTab, onLoginSuccess }) {
         }
     };
 
+    const handleResendCode = async () => {
+        setError('');
+        try {
+            const data = await api('/api/auth/resend-code', {
+                method: 'POST',
+                body: { email: registeredEmail },
+                auth: false,
+            });
+            setSuccess(data.message);
+        } catch (err) {
+            setError(err.message);
+        }
+    };
+
     const handleGoogleRegister = useGoogleLogin({
         onSuccess: async (tokenResponse) => {
             try {
-                const userInfoRes = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
-                    headers: { Authorization: `Bearer ${tokenResponse.access_token}` },
-                });
-                const googleUser = await userInfoRes.json();
-
-                const response = await fetch('http://localhost:8000/api/auth/google', {
+                // Backend-ul verifică token-ul direct la Google și extrage emailul/numele
+                const data = await api('/api/auth/google', {
                     method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                        email: googleUser.email,
-                        nume: googleUser.family_name || '',          // Nume de familie
-                        prenume: googleUser.given_name || googleUser.name, // Prenume corect
-                        google_id: googleUser.sub,
-                    }),
+                    body: { access_token: tokenResponse.access_token },
+                    auth: false,
                 });
-
-                const data = await response.json();
-                if (!response.ok) throw new Error(data.detail || 'Eroare la înregistrarea cu Google.');
-
-                localStorage.setItem('token', data.access_token);
+                saveSession(data);
                 // Loghează instant utilizatorul în aplicație
                 if (onLoginSuccess) onLoginSuccess(data.user);
-                // Trimite-l direct pe site complet autentificat
-                setActiveTab('acasa');
+                setActiveTab('program');
             } catch (err) {
                 setError(err.message);
             }
@@ -319,6 +311,14 @@ export default function Register({ setActiveTab, onLoginSuccess }) {
                             className="w-full bg-[#8C5E48] hover:bg-[#734B38] text-white py-3 rounded-xl text-sm font-medium transition shadow-md disabled:opacity-50"
                         >
                             {loading ? 'Se verifică...' : 'Confirmă Codul'}
+                        </button>
+
+                        <button
+                            type="button"
+                            onClick={handleResendCode}
+                            className="text-xs text-[#8C5E48] font-semibold hover:underline mt-2 block mx-auto"
+                        >
+                            Nu ai primit codul? Retrimite
                         </button>
 
                         <button

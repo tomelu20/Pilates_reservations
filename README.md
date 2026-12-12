@@ -1,19 +1,43 @@
-# React + Vite
+# Zenith Studio – Rezervări Yoga & Pilates
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+React + Vite (frontend) · FastAPI + SQL Server (backend)
 
-Currently, two official plugins are available:
+## Funcționalități
+- Înregistrare cu cod de verificare pe email, login cu parolă sau Google, JWT real
+- **Program**: ore pe zile, rezervare cu credite din abonament, anulare, listă de așteptare
+- **Waitlist automat**: când se eliberează un loc, primul de pe listă care are credite e rezervat automat și anunțat pe email
+- Anulare cu ≥ `CANCEL_REFUND_HOURS` (implicit 12) ore înainte → creditul se returnează
+- **Contul meu**: rezervări viitoare, istoric, liste de așteptare, credite, editare profil
+- **Panou Admin / Instructor**: statistici, CRUD ore (inclusiv repetare săptămânală), participanți + prezență,
+  utilizatori, roluri, verificare manuală, abonamente (activare, +/- credite, prelungire)
+- Remindere pe email cu 24h înainte de oră (APScheduler, la fiecare 15 min)
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Rulare
 
-## React Compiler
+### 1. Baza de date (o singură dată)
+În SSMS rulează, în ordine: `backend/tables.sql`, `backend/google_auth.sql`.
+După ce îți faci cont din aplicație, rulează `backend/make_admin.sql` (pune emailul tău).
 
-The React Compiler is enabled on this template. See [this documentation](https://react.dev/learn/react-compiler) for more information.
+### 2. Backend
+```powershell
+cd backend
+pip install -r requirements.txt
+python -m uvicorn main:app --reload --port 8000
+```
+Documentație API interactivă: http://localhost:8000/docs
 
-Note: This will impact Vite dev & build performances.
-You can also try [the experimental native React Compiler support in plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react/README.md#rust-react-compiler) by using `compiler: true` in the plugin options instead of using the Babel plugin.
+`backend/.env` trebuie să conțină `DATABASE_URL`, `SECRET_KEY`, `ALGORITHM`, `CORS_ORIGINS`,
+și opțional `EMAIL_USER` / `EMAIL_PASSWORD` (parolă de aplicație Gmail). Fără email configurat,
+mesajele (inclusiv codul de verificare) sunt afișate în consola backend-ului.
 
-## Expanding the Oxlint configuration
+Dacă ai instalat doar ODBC Driver 18:
+```
+DATABASE_URL=mssql+pyodbc://localhost\SQLEXPRESS/pilates?driver=ODBC+Driver+18+for+SQL+Server&Trusted_Connection=yes&TrustServerCertificate=yes
+```
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and Oxlint's TypeScript related rules in your project.
+### 3. Frontend
+```powershell
+npm install
+npm run dev
+```
+Deschide http://localhost:5173. Pentru alt URL de backend, setează `VITE_API_URL` în `.env.local`.

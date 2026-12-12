@@ -1,4 +1,8 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import Schedule from './Schedule.jsx';
+import Account from './Account.jsx';
+import AdminPanel from './AdminPanel.jsx';
+import { api } from '../src/api.js';
 
 // ==========================================
 // 1. NAVBAR COMPONENT
@@ -13,8 +17,11 @@ function Navbar({ activeTab, setActiveTab, currentUser, onLogout }) {
     { id: 'instructori', label: 'Instructori' },
     { id: 'tarife', label: 'Tarife' },
     { id: 'locatii', label: 'Locații' },
-    { id: 'admin-panell', label: 'Panou Admin' },
   ];
+  if (currentUser) navItems.push({ id: 'contul-meu', label: 'Contul Meu' });
+  if (currentUser && ['admin', 'instructor'].includes(currentUser.role)) {
+    navItems.push({ id: 'admin-panel', label: currentUser.role === 'admin' ? 'Panou Admin' : 'Panou Instructor' });
+  }
 
   return (
       <header className="sticky top-0 z-50 bg-[#FDFBF7]/95 backdrop-blur-md border-b border-[#EFECE6] shadow-sm">
@@ -32,7 +39,7 @@ function Navbar({ activeTab, setActiveTab, currentUser, onLogout }) {
           </div>
 
           {/* Desktop Nav Links */}
-          <nav className="hidden md:flex items-center gap-8">
+          <nav className="hidden lg:flex items-center gap-6">
             {navItems.map((item) => (
                 <button
                     key={item.id}
@@ -47,11 +54,11 @@ function Navbar({ activeTab, setActiveTab, currentUser, onLogout }) {
           </nav>
 
           {/* CTA Button sau Salutare / Logout dacă e logat */}
-          <div className="hidden md:flex items-center gap-4">
+          <div className="hidden lg:flex items-center gap-4">
             {currentUser ? (
                 <div className="flex items-center gap-3">
                 <span className="text-xs font-semibold text-[#3A322C]">
-                  Salut, {currentUser.nume || 'Membru'}!
+                  Salut, {currentUser.prenume || currentUser.nume || 'Membru'}!
                 </span>
                   <button
                       onClick={onLogout}
@@ -61,17 +68,25 @@ function Navbar({ activeTab, setActiveTab, currentUser, onLogout }) {
                   </button>
                 </div>
             ) : (
-                <button
-                    onClick={() => setActiveTab('devino-membru')}
-                    className="bg-[#8C5E48] hover:bg-[#734B38] text-white px-5 py-2.5 rounded-full text-sm font-medium transition-all shadow-md hover:shadow-lg"
-                >
-                  Devino Membru
-                </button>
+                <>
+                  <button
+                      onClick={() => setActiveTab('login')}
+                      className="text-sm font-medium text-[#6B5E55] hover:text-[#8C5E48]"
+                  >
+                    Autentificare
+                  </button>
+                  <button
+                      onClick={() => setActiveTab('devino-membru')}
+                      className="bg-[#8C5E48] hover:bg-[#734B38] text-white px-5 py-2.5 rounded-full text-sm font-medium transition-all shadow-md hover:shadow-lg"
+                  >
+                    Devino Membru
+                  </button>
+                </>
             )}
           </div>
 
           {/* Mobile Menu Button */}
-          <div className="md:hidden flex items-center">
+          <div className="lg:hidden flex items-center">
             <button
                 onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
                 className="text-[#3A322C] p-2 focus:outline-none"
@@ -90,7 +105,7 @@ function Navbar({ activeTab, setActiveTab, currentUser, onLogout }) {
 
         {/* Mobile Menu Dropdown */}
         {mobileMenuOpen && (
-            <div className="md:hidden bg-[#FDFBF7] border-b border-[#EFECE6] px-4 pt-2 pb-6 space-y-3">
+            <div className="lg:hidden bg-[#FDFBF7] border-b border-[#EFECE6] px-4 pt-2 pb-6 space-y-3">
               {navItems.map((item) => (
                   <button
                       key={item.id}
@@ -117,6 +132,16 @@ function Navbar({ activeTab, setActiveTab, currentUser, onLogout }) {
                     Ieșire cont
                   </button>
               ) : (
+                <>
+                  <button
+                      onClick={() => {
+                        setActiveTab('login');
+                        setMobileMenuOpen(false);
+                      }}
+                      className="w-full text-center border border-[#D9CEC3] text-[#3A322C] px-4 py-2.5 rounded-full text-sm font-medium mt-2"
+                  >
+                    Autentificare
+                  </button>
                   <button
                       onClick={() => {
                         setActiveTab('devino-membru');
@@ -126,6 +151,7 @@ function Navbar({ activeTab, setActiveTab, currentUser, onLogout }) {
                   >
                     Devino Membru
                   </button>
+                </>
               )}
             </div>
         )}
@@ -277,10 +303,10 @@ function ClassesSection({ setActiveTab }) {
                   </div>
                   <div className="px-6 pb-6 pt-0">
                     <button
-                        onClick={() => setActiveTab('clase')}
+                        onClick={() => setActiveTab('program')}
                         className="w-full bg-[#F4EFEA] hover:bg-[#8C5E48] hover:text-white text-[#3A322C] py-2 rounded-xl text-xs font-semibold transition flex items-center justify-center gap-1"
                     >
-                      Vezi Detalii →
+                      Vezi în Program →
                     </button>
                   </div>
                 </div>
@@ -303,11 +329,27 @@ function ClassesSection({ setActiveTab }) {
 // ==========================================
 // 5. INSTRUCTORS COMPONENT
 // ==========================================
+const STATIC_INSTRUCTORS = [
+  { name: "Elena Dumitrescu", role: "Instructor Principal Yoga", exp: "8 ani experiență" },
+  { name: "Andrei Ionescu", role: "Specialist Pilates & Reformer", exp: "6 ani experiență" }
+];
+
 function InstructorsSection({ setActiveTab }) {
-  const instructors = [
-    { name: "Elena Dumitrescu", role: "Instructor Principal Yoga", exp: "8 ani experiență" },
-    { name: "Andrei Ionescu", role: "Specialist Pilates & Reformer", exp: "6 ani experiență" }
-  ];
+  const [instructors, setInstructors] = useState(STATIC_INSTRUCTORS);
+
+  useEffect(() => {
+    api('/api/instructors', { auth: false })
+        .then((list) => {
+          if (list.length) {
+            setInstructors(list.map((i) => ({
+              name: i.name,
+              role: 'Instructor Yoga & Pilates',
+              exp: i.upcoming_classes ? `${i.upcoming_classes} ore programate` : 'Instructor certificat',
+            })));
+          }
+        })
+        .catch(() => { /* păstrăm lista statică dacă API-ul nu răspunde */ });
+  }, []);
 
   return (
       <section className="py-20 bg-white">
@@ -320,9 +362,12 @@ function InstructorsSection({ setActiveTab }) {
                 <div key={idx} className="bg-[#F9F7F4] rounded-2xl border border-[#EFECE6] overflow-hidden group shadow-xs">
                   <div className="h-48 bg-gradient-to-br from-[#E2DAD0] to-[#CFC4B6] flex items-center justify-center relative">
                     <span className="text-4xl">🧘‍♀️</span>
-                    <div className="absolute inset-0 bg-[#8C5E48]/20 opacity-0 group-hover:opacity-100 transition flex items-center justify-center">
-                      <span className="bg-white text-[#3A322C] text-xs px-3 py-1.5 rounded-full font-semibold shadow">Profil Instructor</span>
-                    </div>
+                    <button
+                        onClick={() => setActiveTab('program')}
+                        className="absolute inset-0 bg-[#8C5E48]/20 opacity-0 group-hover:opacity-100 transition flex items-center justify-center"
+                    >
+                      <span className="bg-white text-[#3A322C] text-xs px-3 py-1.5 rounded-full font-semibold shadow">Vezi programul</span>
+                    </button>
                   </div>
                   <div className="p-5 text-left">
                     <h3 className="font-serif font-bold text-base text-[#3A322C]">{inst.name}</h3>
@@ -369,7 +414,7 @@ function InstructorsSection({ setActiveTab }) {
 // ==========================================
 // 6. PRICING COMPONENT
 // ==========================================
-function PricingSection({ setActiveTab }) {
+function PricingSection({ setActiveTab, currentUser }) {
   return (
       <section className="py-20 bg-[#F4EFEA]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
@@ -389,7 +434,10 @@ function PricingSection({ setActiveTab }) {
                     <div className="mt-6 text-2xl font-serif font-bold text-[#8C5E48]">{p.price}</div>
                   </div>
                   <button
-                      onClick={() => setActiveTab('tarife')}
+                      onClick={() => {
+                        if (!currentUser) setActiveTab('devino-membru');
+                        else window.alert('Abonamentul se activează la recepția studioului sau contactând administratorul. După activare, creditele apar automat în contul tău.');
+                      }}
                       className="mt-6 w-full bg-[#8C5E48]/10 hover:bg-[#8C5E48] hover:text-white text-[#8C5E48] py-2.5 rounded-xl text-xs font-semibold transition"
                   >
                     Alege Pachetul
@@ -515,10 +563,12 @@ function Footer({ setActiveTab }) {
   );
 }
 
+const KNOWN_TABS = ['acasa', 'program', 'contul-meu', 'admin-panel', 'clase', 'instructori', 'tarife', 'locatii'];
+
 // ==========================================
 // 9. MAIN APP / HOME COMPONENT
 // ==========================================
-export default function HomePage({ activeTab, setActiveTab, currentUser, onLogout }) {
+export default function HomePage({ activeTab, setActiveTab, currentUser, setCurrentUser, onLogout }) {
   return (
       <div className="min-h-screen bg-[#FDFBF7] font-sans text-[#3A322C] flex flex-col selection:bg-[#8C5E48] selection:text-white">
         {/* Navbar Comun */}
@@ -532,12 +582,22 @@ export default function HomePage({ activeTab, setActiveTab, currentUser, onLogou
                 <FeaturesSection />
                 <ClassesSection setActiveTab={setActiveTab} />
                 <InstructorsSection setActiveTab={setActiveTab} />
-                <PricingSection setActiveTab={setActiveTab} />
+                <PricingSection setActiveTab={setActiveTab} currentUser={currentUser} />
                 <LocationsSection setActiveTab={setActiveTab} />
               </>
           )}
 
-          {activeTab !== 'acasa' && activeTab !== 'devino-membru' && activeTab !== 'login' && (
+          {activeTab === 'program' && <Schedule currentUser={currentUser} setActiveTab={setActiveTab} />}
+          {activeTab === 'contul-meu' && (
+              <Account currentUser={currentUser} setCurrentUser={setCurrentUser} setActiveTab={setActiveTab} />
+          )}
+          {activeTab === 'admin-panel' && <AdminPanel currentUser={currentUser} setActiveTab={setActiveTab} />}
+          {activeTab === 'clase' && <ClassesSection setActiveTab={setActiveTab} />}
+          {activeTab === 'instructori' && <InstructorsSection setActiveTab={setActiveTab} />}
+          {activeTab === 'tarife' && <PricingSection setActiveTab={setActiveTab} currentUser={currentUser} />}
+          {activeTab === 'locatii' && <LocationsSection setActiveTab={setActiveTab} />}
+
+          {!KNOWN_TABS.includes(activeTab) && (
               <div className="py-24 px-4 max-w-4xl mx-auto text-center">
                 <span className="text-xs uppercase tracking-widest text-[#8C5E48] font-semibold">Secțiune în dezvoltare</span>
                 <h1 className="text-4xl font-serif font-bold text-[#3A322C] mt-2 capitalize">

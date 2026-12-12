@@ -1,32 +1,45 @@
 import React, { useState } from 'react';
 import { useGoogleLogin } from '@react-oauth/google';
+import { api, saveSession } from '../src/api.js';
 
-export default function Login({ setActiveTab, onLoginSuccess }) {
+export default function Login({ setActiveTab, onLoginSuccess, onNeedVerification }) {
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
     const [error, setError] = useState('');
     const [loading, setLoading] = useState(false);
+    const [needsVerification, setNeedsVerification] = useState(false);
+
+    const finishLogin = (data) => {
+        saveSession(data);
+        if (onLoginSuccess) onLoginSuccess(data.user);
+        setActiveTab(data.user.role === 'client' ? 'program' : 'admin-panel');
+    };
+
+    const goToVerification = async () => {
+        try {
+            await api('/api/auth/resend-code', { method: 'POST', body: { email }, auth: false });
+        } catch {
+            /* ignorăm: utilizatorul poate folosi codul primit anterior */
+        }
+        if (onNeedVerification) onNeedVerification(email);
+    };
 
     const handleSubmit = async (e) => {
         e.preventDefault();
         setError('');
+        setNeedsVerification(false);
         setLoading(true);
 
         try {
-            const response = await fetch('http://localhost:8000/api/auth/login', {
+            const data = await api('/api/auth/login', {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ email, password }),
+                body: { email, password },
+                auth: false,
             });
-
-            const data = await response.json();
-            if (!response.ok) throw new Error(data.detail || 'Eroare la autentificare.');
-
-            localStorage.setItem('token', data.access_token);
-            if (onLoginSuccess) onLoginSuccess(data.user);
-            setActiveTab('acasa');
+            finishLogin(data);
         } catch (err) {
             setError(err.message);
+            if (err.status === 403) setNeedsVerification(true);
         } finally {
             setLoading(false);
         }
@@ -35,28 +48,13 @@ export default function Login({ setActiveTab, onLoginSuccess }) {
     const handleGoogleLogin = useGoogleLogin({
         onSuccess: async (tokenResponse) => {
             try {
-                const userInfoRes = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
-                    headers: { Authorization: `Bearer ${tokenResponse.access_token}` },
-                });
-                const googleUser = await userInfoRes.json();
-
-                const response = await fetch('http://localhost:8000/api/auth/google', {
+                // Backend-ul verifică token-ul direct la Google și extrage emailul/numele
+                const data = await api('/api/auth/google', {
                     method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                        email: googleUser.email,
-                        nume: googleUser.family_name || '',          // Numele de familie
-                        prenume: googleUser.given_name || googleUser.name, // Prenumele corect
-                        google_id: googleUser.sub,
-                    }),
+                    body: { access_token: tokenResponse.access_token },
+                    auth: false,
                 });
-
-                const data = await response.json();
-                if (!response.ok) throw new Error(data.detail || 'Eroare la autentificarea cu Google.');
-
-                localStorage.setItem('token', data.access_token);
-                if (onLoginSuccess) onLoginSuccess(data.user); // Trimite utilizatorul în sesiune
-                setActiveTab('acasa'); // Redirecționare directă pe site
+                finishLogin(data);
             } catch (err) {
                 setError(err.message);
             }
@@ -99,6 +97,15 @@ export default function Login({ setActiveTab, onLoginSuccess }) {
                 {error && (
                     <div className="mb-4 bg-red-50 border border-red-200 text-red-600 text-xs p-3 rounded-xl text-center">
                         {error}
+                        {needsVerification && (
+                            <button
+                                type="button"
+                                onClick={goToVerification}
+                                className="block mx-auto mt-2 font-semibold underline text-[#8C5E48]"
+                            >
+                                Introdu codul de verificare
+                            </button>
+                        )}
                     </div>
                 )}
 

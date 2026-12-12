@@ -13,3 +13,27 @@ body {
   min-height: 100vh;
   margin: 0;
 }
+
+@layer components {
+  .btn-primary {
+    @apply bg-[#8C5E48] hover:bg-[#734B38] text-white px-5 py-2.5 rounded-full text-sm font-medium transition shadow-sm disabled:opacity-50 cursor-pointer;
+  }
+  .btn-secondary {
+    @apply bg-gray-100 hover:bg-gray-200 text-[#3A322C] px-5 py-2.5 rounded-full text-sm font-medium transition disabled:opacity-50 cursor-pointer;
+  }
+  .btn-outline {
+    @apply border border-[#8C5E48] text-[#8C5E48] hover:bg-[#8C5E48] hover:text-white px-5 py-2.5 rounded-full text-sm font-medium transition disabled:opacity-50 cursor-pointer;
+  }
+  .btn-danger {
+    @apply text-red-600 hover:bg-red-50 px-3 py-1.5 rounded-lg text-xs font-semibold transition disabled:opacity-50 cursor-pointer;
+  }
+  .input {
+    @apply w-full px-3 py-2.5 rounded-xl border border-[#D9CEC3] bg-white focus:outline-none focus:border-[#8C5E48] text-sm text-[#3A322C];
+  }
+  .label {
+    @apply block text-xs font-semibold uppercase tracking-wider text-[#3A322C] mb-1;
+  }
+  .card {
+    @apply bg-white rounded-2xl border border-[#E2DAD0] shadow-xs;
+  }
+}

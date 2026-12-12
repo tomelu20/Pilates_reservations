@@ -28,13 +28,15 @@ class User(Base):
     nume = Column(String(255), nullable=False)
     prenume = Column(String(255), nullable=False)
     email = Column(String(255), nullable=False, unique=True)
-    password_hash = Column(String(255), nullable=False)
+    password_hash = Column(String(255), nullable=True)  # NULL pentru conturile Google
     phone_number = Column(String(20), nullable=False)
     role = Column(String(20), nullable=False, server_default=text("'client'"))
     is_verified = Column(TINYINT, server_default=text("0"))
     verification_code = Column(String(100), nullable=True)
     verification_code_expires_at = Column(DateTime, nullable=True)
     created_at = Column(DateTime, server_default=text("GETDATE()"))
+    auth_provider = Column(String(50), nullable=False, server_default=text("'local'"))
+    google_id = Column(String(255), nullable=True)
 
     teaching_classes = relationship(
         "Class", back_populates="instructor", foreign_keys="Class.instructor_id"
