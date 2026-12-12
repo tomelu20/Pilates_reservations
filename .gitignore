@@ -1,5 +1,78 @@
-# Logs
-logs
+# =====================================================================
+#  .gitignore – Zenith Studio (React/Vite + FastAPI/SQL Server)
+#  Tot ce e aici NU ajunge pe GitHub.
+# =====================================================================
+
+# ---------------------------------------------------------------------
+# 1. SECRETE: parole, chei API (Stripe, JWT, Gmail), conexiuni DB
+# ---------------------------------------------------------------------
+.env
+.env.*
+*.env
+!.env.example
+!**/.env.example
+*.local
+.secrets/
+secrets/
+secrets.json
+credentials.json
+client_secret*.json
+service-account*.json
+*-credentials.json
+
+# Certificate și chei private
+*.pem
+*.key
+*.crt
+*.p12
+*.pfx
+*.jks
+
+# ---------------------------------------------------------------------
+# 2. Baze de date, backup-uri, exporturi cu date reale ale clienților
+# ---------------------------------------------------------------------
+*.bak
+*.mdf
+*.ldf
+*.ndf
+*.sqlite
+*.sqlite3
+*.db
+*.dump
+backups/
+exports/
+
+# ---------------------------------------------------------------------
+# 3. Python (backend)
+# ---------------------------------------------------------------------
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+ENV/
+.python-version
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+*.egg-info/
+build/
+
+# ---------------------------------------------------------------------
+# 4. Node / Vite (frontend)
+# ---------------------------------------------------------------------
+node_modules/
+dist/
+dist-ssr/
+.vite/
+.eslintcache
+*.tsbuildinfo
+
+# Loguri
+logs/
 *.log
 npm-debug.log*
 yarn-debug.log*
@@ -7,28 +80,26 @@ yarn-error.log*
 pnpm-debug.log*
 lerna-debug.log*
 
-node_modules
-dist
-dist-ssr
-*.local
-
-# Editor directories and files
+# ---------------------------------------------------------------------
+# 5. Editoare / IDE (WebStorm, PyCharm, VS Code, Visual Studio)
+# ---------------------------------------------------------------------
+.idea/
+*.iml
 .vscode/*
 !.vscode/extensions.json
-.idea
-.DS_Store
 *.suo
 *.ntvs*
 *.njsproj
 *.sln
 *.sw?
 
-# Python
-__pycache__/
-*.pyc
-.venv/
+# Unelte AI locale (setări personale)
+.claude/settings.local.json
 
-# Secrete (chei Stripe, parole) - nu se urcă pe GitHub
-.env
-*.env
-!.env.example
+# ---------------------------------------------------------------------
+# 6. Fișiere de sistem
+# ---------------------------------------------------------------------
+.DS_Store
+Thumbs.db
+desktop.ini
+*.tmp
